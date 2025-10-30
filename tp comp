@@ -1,0 +1,145 @@
+import javax.swing.*;
+import javax.swing.text.DefaultEditorKit;
+import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+
+public class Main {
+
+    private JFrame frame;
+    private JTextArea textArea;
+    private JFileChooser fileChooser;
+    private File currentFile;
+    private JButton compile;
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> {
+            Main app = new Main();
+            app.createAndShow();
+        });
+    }
+
+    private void createAndShow() {
+        frame = new JFrame("TP N1");
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.setSize(900, 600);
+        frame.setLocationRelativeTo(null);
+
+        textArea = new JTextArea();
+        textArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 14));
+        textArea.setLineWrap(true);
+        textArea.setWrapStyleWord(true);
+
+        fileChooser = new JFileChooser();
+
+        frame.setJMenuBar(createMenuBar());
+        frame.add(new JScrollPane(textArea), BorderLayout.CENTER);
+
+        JButton button = new JButton("Compile");
+        button.setSize(14,13);
+        button.addActionListener((ActionEvent e) ->
+                JOptionPane.showMessageDialog(frame, "Button clicked!")
+        );
+
+        frame.add(button);
+        frame.setSize(300, 200);
+        frame.setLocationRelativeTo(null);
+        frame.setVisible(true);
+
+        frame.setVisible(true);
+    }
+
+    private JMenuBar createMenuBar() {
+        JMenuBar menuBar = new JMenuBar();
+
+        JMenu fileMenu = new JMenu("File");
+        fileMenu.setMnemonic(KeyEvent.VK_F);
+
+        JMenuItem newItem = new JMenuItem(new AbstractAction("New") {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                textArea.setText("");
+                currentFile = null;
+                frame.setTitle("Simple Editor - Untitled");
+            }
+        });
+        newItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_N, KeyEvent.CTRL_DOWN_MASK));
+
+        JMenuItem openItem = new JMenuItem(new AbstractAction("Open") {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (fileChooser.showOpenDialog(frame) == JFileChooser.APPROVE_OPTION) {
+                    currentFile = fileChooser.getSelectedFile();
+                    try {
+                        String content = Files.readString(currentFile.toPath());
+                        textArea.setText(content);
+                        frame.setTitle("Simple Editor - " + currentFile.getName());
+                    } catch (IOException ex) {
+                        JOptionPane.showMessageDialog(frame, "Failed to open file:\n" + ex.getMessage(),
+                                "Error", JOptionPane.ERROR_MESSAGE);
+                    }
+                }
+            }
+        });
+        openItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_O, KeyEvent.CTRL_DOWN_MASK));
+
+        JMenuItem saveItem = new JMenuItem(new AbstractAction("Save") {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                saveFile(false);
+            }
+        });
+        saveItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_S, KeyEvent.CTRL_DOWN_MASK));
+
+        fileMenu.add(newItem);
+        fileMenu.add(openItem);
+        fileMenu.add(saveItem);
+
+        JMenu editMenu = new JMenu("Edit");
+        editMenu.setMnemonic(KeyEvent.VK_E);
+
+        JMenuItem copyItem = new JMenuItem(new DefaultEditorKit.CopyAction());
+        copyItem.setText("Copy");
+        copyItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_C, KeyEvent.CTRL_DOWN_MASK));
+
+        JMenuItem cutItem = new JMenuItem(new DefaultEditorKit.CutAction());
+        cutItem.setText("Cut");
+        cutItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_X, KeyEvent.CTRL_DOWN_MASK));
+
+        JMenuItem pasteItem = new JMenuItem(new DefaultEditorKit.PasteAction());
+        pasteItem.setText("Paste");
+        pasteItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_V, KeyEvent.CTRL_DOWN_MASK));
+
+        editMenu.add(copyItem);
+        editMenu.add(cutItem);
+        editMenu.add(pasteItem);
+
+        menuBar.add(fileMenu);
+        menuBar.add(editMenu);
+
+        return menuBar;
+    }
+    private void compileAction() {
+
+        JOptionPane.showMessageDialog(frame, "Compiled successfully.", "Compile", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private void saveFile(boolean saveAs) {
+        try {
+            if (saveAs || currentFile == null) {
+                if (fileChooser.showSaveDialog(frame) != JFileChooser.APPROVE_OPTION) {
+                    return;
+                }
+                currentFile = fileChooser.getSelectedFile();
+            }
+            Files.writeString(currentFile.toPath(), textArea.getText());
+            frame.setTitle("Simple Editor - " + currentFile.getName());
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(frame, "Failed to save file:\n" + ex.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+}
